@@ -15,6 +15,9 @@ select{font:inherit;padding:.3rem}
 </style>
 <h1>RISE, server 254</h1>
 <p id="note">Loading…</p>
+<h2>Alliance stats</h2>
+<div id="stats"></div>
+<h2>Members</h2>
 <p><label>Sort by <select id="sort">
 <option value="power">Power</option><option value="best">Strongest squad</option><option value="level">Sanctuary</option>
 <option value="active">Weekly activity</option><option value="honor">Daily honor</option><option value="tech">Tech donated</option>
@@ -32,6 +35,18 @@ fetch("data.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.
   const total = Object.values(latest).reduce((t, m) => t + (m.power || 0), 0);
   note.textContent = `${Object.keys(latest).length} members, ${fmt(total)} total power. Numbers from ${days.at(-1)}, history since ${days[0]}.`;
   const series = id => days.map(d => h[d][id]?.power).filter(v => v != null);
+  const sum = (d, k) => Object.values(h[d]).reduce((t, m) => t + ((k === "best" ? best(m) : m[k]) || 0), 0);
+  const count = d => Object.keys(h[d]).length;
+  const now = days.at(-1), prev = days.at(-2);
+  [["Members", count], ["Total power", d => sum(d, "power")], ["Average power", d => sum(d, "power") / count(d)],
+   ["Strongest squads combined", d => sum(d, "best")], ["Average sanctuary", d => sum(d, "level") / count(d)],
+   ["Weekly activity", d => sum(d, "active")], ["Daily honor", d => sum(d, "honor")], ["Tech donated", d => sum(d, "tech")]]
+  .forEach(([label, get]) => {
+    const value = get(now), diff = prev ? value - get(prev) : null;
+    const change = diff == null ? "" : diff === 0 ? " (no change)" : ` (${diff > 0 ? "▲ up" : "▼ down"} ${fmt(Math.abs(diff))})`;
+    add(stats, "p", `${label}: ${fmt(value)}${change}`);
+  });
+  add(stats, "p", prev ? `Changes are since ${prev}.` : "Changes appear after a second day of numbers.");
   function draw() {
     const key = sort.value, value = m => key === "best" ? best(m) : m[key];
     col.textContent = key === "power" ? "Power change" : sort.selectedOptions[0].text;
