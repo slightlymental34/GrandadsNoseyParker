@@ -15,7 +15,7 @@ select,button{font:inherit;padding:.3rem}
 </style>
 <h1>RISE, server 254</h1>
 <p id="note">Loading…</p>
-<p><button onclick="location.reload()">Refresh page</button> <a id="owner" hidden href="https://github.com/slightlymental34/Rise-Tracker/actions/workflows/daily.yml">Update squads and numbers now</a></p>
+<p><button onclick="location.reload()">Refresh page</button> <span id="countdown"></span></p>
 <h2>Alliance stats</h2>
 <div id="stats"></div>
 <h2>Members</h2>
@@ -28,7 +28,12 @@ select,button{font:inherit;padding:.3rem}
 <h2>Joins and leaves</h2>
 <div id="moves"></div>
 <script>
-owner.hidden = location.hash !== "#owner";
+function tick() {
+  const left = 14400 - (Math.floor(Date.now() / 1000) - (3 * 3600 + 17 * 60)) % 14400;
+  countdown.textContent = `Next update in ${Math.floor(left / 3600)}h ${Math.floor(left / 60) % 60}m ${String(left % 60).padStart(2, "0")}s`;
+}
+tick();
+setInterval(tick, 1000);
 const fmt = n => n == null ? "?" : Intl.NumberFormat("en", {notation:"compact", maximumFractionDigits:1}).format(n);
 const add = (parent, tag, text) => { const e = document.createElement(tag); e.textContent = text ?? ""; parent.append(e); return e; };
 const best = m => m.squads?.length ? Math.max(...m.squads.map(s => s.power || 0)) : null;
