@@ -8,38 +8,56 @@
 body{background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;max-width:46rem;margin:auto;padding:1rem}
 table{width:100%;border-collapse:collapse}
 td,th{padding:.5rem .25rem;border-bottom:1px solid var(--line);text-align:right}
+tbody th{text-align:left;padding-top:1.5rem;font-size:1.2rem}
 td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
 svg{width:4.5rem;height:1.5rem;fill:none;stroke:var(--up);stroke-width:2}
+select{font:inherit;padding:.3rem}
 </style>
 <h1>RISE, server 254</h1>
 <p id="note">Loading…</p>
-<table><thead><tr><th>Member<th>Power<th>Change<th>Weekly activity<th>Trend</tr></thead><tbody id="rows"></tbody></table>
+<p><label>Sort by <select id="sort">
+<option value="power">Power</option><option value="best">Strongest squad</option><option value="level">Sanctuary</option>
+<option value="active">Weekly activity</option><option value="honor">Daily honor</option><option value="tech">Tech donated</option>
+</select></label></p>
+<p>Tap a name for more.</p>
+<table><thead><tr><th>Member<th>Power<th id="col">Power change<th>Trend</tr></thead><tbody id="rows"></tbody></table>
+<h2>Joins and leaves</h2>
+<div id="moves"></div>
 <script>
 const fmt = n => n == null ? "?" : Intl.NumberFormat("en", {notation:"compact", maximumFractionDigits:1}).format(n);
+const add = (parent, tag, text) => { const e = document.createElement(tag); e.textContent = text ?? ""; parent.append(e); return e; };
+const best = m => m.squads?.length ? Math.max(...m.squads.map(s => s.power || 0)) : null;
 fetch("data.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.json(); }).then(h => {
   const days = Object.keys(h).sort(), latest = h[days.at(-1)];
-  note.textContent = `Numbers from ${days.at(-1)}. Change is since ${days[0]}.`;
-  Object.entries(latest).sort((a,b) => b[1].power - a[1].power).forEach(([id, m]) => {
-    const p = days.map(d => h[d][id]?.power).filter(v => v != null);
-    const diff = p.length > 1 ? p.at(-1) - p[0] : null;
-    const tr = rows.insertRow();
-    [m.name, fmt(m.power), diff == null ? "–" : (diff > 0 ? "+" : "") + fmt(diff), m.active ?? "?"]
-      .forEach(v => tr.insertCell().textContent = v);
-    if (m.squads?.length) {
-      const box = document.createElement("details"), head = document.createElement("summary");
-      head.textContent = m.name;
-      box.append(head);
-      m.squads.forEach((s, i) => {
-        const line = document.createElement("p");
-        const heroes = (s.heroes || []).map(x => `${x.name} (T${x.tier ?? "?"})`).join(", ");
-        line.textContent = `Squad ${s.squad ?? i + 1}: ${fmt(s.power)}. ${heroes}`;
-        box.append(line);
-      });
-      tr.cells[0].replaceChildren(box);
-    }
-    const lo = Math.min(...p), span = Math.max(...p) - lo || 1;
-    const pts = p.map((v,i) => `${i / (p.length - 1) * 70 + 1},${22 - (v - lo) / span * 20}`).join(" ");
-    tr.insertCell().innerHTML = p.length > 1 ? `<svg viewBox="0 0 72 24"><polyline points="${pts}"/></svg>` : "–";
-  });
-}).catch(() => note.textContent = "No data yet. Run the daily update on GitHub, wait a few minutes, then refresh.");
+  const total = Object.values(latest).reduce((t, m) => t + (m.power || 0), 0);
+  note.textContent = `${Object.keys(latest).length} members, ${fmt(total)} total power. Numbers from ${days.at(-1)}, history since ${days[0]}.`;
+  const series = id => days.map(d => h[d][id]?.power).filter(v => v != null);
+  function draw() {
+    const key = sort.value, value = m => key === "best" ? best(m) : m[key];
+    col.textContent = key === "power" ? "Power change" : sort.selectedOptions[0].text;
+    rows.replaceChildren();
+    Object.entries(latest).sort((a, b) => (value(b[1]) ?? -1) - (value(a[1]) ?? -1)).forEach(([id, m]) => {
+      const tr = rows.insertRow(), p = series(id), diff = p.length > 1 ? p.at(-1) - p[0] : null;
+      const box = add(tr.insertCell(), "details");
+      add(box, "summary", m.name);
+      add(box, "p", `Sanctuary ${m.level ?? "?"}. Weekly activity ${m.active ?? "?"}. Daily honor ${fmt(m.honor)}. Tech donated ${fmt(m.tech)}.`);
+      (m.squads || []).forEach((s, i) => add(box, "p", `Squad ${s.squad ?? i + 1}: ${fmt(s.power)}. ` +
+        (s.heroes || []).map(x => `${x.name} (T${x.tier ?? "?"})`).join(", ")));
+      days.filter(d => h[d][id]).slice(-14).reverse().forEach(d => add(box, "p", `${d}: ${fmt(h[d][id].power)}`));
+      tr.insertCell().textContent = fmt(m.power);
+      tr.insertCell().textContent = key === "power" ? (diff == null ? "–" : (diff > 0 ? "+" : "") + fmt(diff)) : fmt(value(m));
+      const lo = Math.min(...p), span = Math.max(...p) - lo || 1;
+      const pts = p.map((v, i) => `${i / (p.length - 1) * 70 + 1},${22 - (v - lo) / span * 20}`).join(" ");
+      tr.insertCell().innerHTML = p.length > 1 ? `<svg viewBox="0 0 72 24"><polyline points="${pts}"/></svg>` : "–";
+    });
+  }
+  sort.onchange = draw;
+  draw();
+  for (let i = days.length - 1; i > 0; i--) {
+    const now = h[days[i]], was = h[days[i - 1]];
+    for (const id in now) if (!was[id]) add(moves, "p", `${days[i]}: ${now[id].name} joined`);
+    for (const id in was) if (!now[id]) add(moves, "p", `${days[i]}: ${was[id].name} left`);
+  }
+  if (!moves.children.length) add(moves, "p", "None seen yet.");
+}).catch(() => note.textContent = "No data yet. Run Daily update on GitHub, wait a few minutes, then refresh.");
 </script>

@@ -65,7 +65,8 @@ def main():
     except FileNotFoundError:
         history = {}
     people = {str(m["uid"]): {"name": m.get("name"), "power": m.get("power"),
-                                    "active": m.get("active")} for m in members}
+                                    "active": m.get("active"), "honor": m.get("daily_honor"), "tech": m.get("daily_tech"),
+                                   "level": next((m[k] for k in ("lv", "level", "sanctuary_lv", "sanctuary_level") if m.get(k) is not None), None)} for m in members}
     add_squads(people, history)
     history[day] = people
     with open("data.json", "w", encoding="utf-8") as f:
