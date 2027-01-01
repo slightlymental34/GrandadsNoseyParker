@@ -2,23 +2,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RISE tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:#f3f6f4;--ink:#16241f;--line:#c9d6cf;--up:#1d7a4f}
-@media(prefers-color-scheme:dark){:root{--bg:#14201c;--ink:#e4eee8;--line:#31463e;--up:#6fd3a0}}
-body{background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;max-width:46rem;margin:auto;padding:1rem}
-table{width:100%;border-collapse:collapse}
-td,th{padding:.5rem .25rem;border-bottom:1px solid var(--line);text-align:right}
-tbody th{text-align:left;padding-top:1.5rem;font-size:1.2rem}
+:root{color-scheme:light dark;--bg:#eef0e8;--card:#fff;--ink:#1d2620;--soft:#5d6b61;--line:#d5dbce;--gold:#8a6410;--up:#2c7a46}
+@media(prefers-color-scheme:dark){:root{--bg:#111613;--card:#1b231e;--ink:#e6ebe2;--soft:#9aa89d;--line:#2d3a31;--gold:#e0b04a;--up:#7fd694}}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;max-width:46rem;margin:auto;padding:1rem}
+h1,h2{font-family:Cinzel,Georgia,serif;color:var(--gold)}
+h1{font-size:3rem;letter-spacing:.15em;line-height:1.1;margin:1rem 0}
+h2{text-align:center;text-decoration:underline;text-underline-offset:.35em;font-size:1.3rem;margin-top:2rem}
+#note{color:var(--soft)}
+#countdown{display:inline-block;background:var(--card);border:1px solid var(--gold);border-radius:2rem;padding:.4rem 1rem;font-variant-numeric:tabular-nums}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#stats p{background:var(--card);border:1px solid var(--line);border-radius:.6rem;margin:0;padding:.7rem}
+#stats p:last-child{grid-column:1/-1;background:none;border:0;color:var(--soft);font-size:.85rem}
+select{font:inherit;padding:.4rem;border-radius:.5rem;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:.6rem;overflow:hidden}
+th{color:var(--soft);font-size:.8rem}
+td,th{padding:.6rem .4rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}
-svg{width:4.5rem;height:1.5rem;fill:none;stroke:var(--up);stroke-width:2}
-select,button{font:inherit;padding:.3rem}
+summary{cursor:pointer;font-weight:600}
+details p{font-size:.85rem;color:var(--soft);margin:.4rem 0}
+svg{width:3.5rem;height:1.5rem;fill:none;stroke:var(--up);stroke-width:2}
 </style>
-<h1>RISE, server 254</h1>
+<div style="text-align:center">
+<h1>RISE<br><span style="font-size:50%">S254</span></h1>
 <p id="note">Loading…</p>
 <p><span id="countdown"></span></p>
 <h2>Alliance stats</h2>
 <div id="stats"></div>
 <h2>Members</h2>
+</div>
 <p><label>Sort by <select id="sort">
 <option value="power">Power</option><option value="best">Strongest squad</option><option value="level">Sanctuary</option>
 <option value="active">Weekly activity</option><option value="honor">Daily honor</option><option value="tech">Tech donated</option>
