@@ -32,20 +32,25 @@ def add_squads(people, history):
     old = {}
     for day in sorted(history):
         for uid, m in history[day].items():
-            if "squads" in m:
-                old[uid] = m.pop("squads")  # only keep the newest squads
+            if "squads" in m:  # only keep the newest squads
+                old[uid] = (m.pop("squads"), m.pop("squads_day", None))
     stop = False
+    today = time.strftime("%Y-%m-%d", time.gmtime())
     for uid, m in people.items():
+        if uid in old and old[uid][1] == today and os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
+            m["squads"], m["squads_day"] = old[uid]
+            continue
         if not stop:
             try:
                 m["squads"] = get(f"players/{uid}/squads").get("squads", [])
+                m["squads_day"] = today
                 time.sleep(0.5)
                 continue
             except Exception as e:
                 print("Could not get squads for", uid, e)
                 stop = getattr(e, "code", None) == 429  # daily limit used up
         if uid in old:
-            m["squads"] = old[uid]
+            m["squads"], m["squads_day"] = old[uid]
 
 def main():
     try:

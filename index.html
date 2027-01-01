@@ -15,7 +15,7 @@ select,button{font:inherit;padding:.3rem}
 </style>
 <h1>RISE, server 254</h1>
 <p id="note">Loading…</p>
-<p><button onclick="location.reload()">Refresh page</button> <a href="https://github.com/slightlymental34/Rise-Tracker/actions/workflows/daily.yml">Fetch new numbers (owner only)</a></p>
+<p><button onclick="location.reload()">Refresh page</button> <a id="owner" hidden href="https://github.com/slightlymental34/Rise-Tracker/actions/workflows/daily.yml">Update squads and numbers now</a></p>
 <h2>Alliance stats</h2>
 <div id="stats"></div>
 <h2>Members</h2>
@@ -28,6 +28,7 @@ select,button{font:inherit;padding:.3rem}
 <h2>Joins and leaves</h2>
 <div id="moves"></div>
 <script>
+owner.hidden = location.hash !== "#owner";
 const fmt = n => n == null ? "?" : Intl.NumberFormat("en", {notation:"compact", maximumFractionDigits:1}).format(n);
 const add = (parent, tag, text) => { const e = document.createElement(tag); e.textContent = text ?? ""; parent.append(e); return e; };
 const best = m => m.squads?.length ? Math.max(...m.squads.map(s => s.power || 0)) : null;
