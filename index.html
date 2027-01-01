@@ -25,6 +25,18 @@ fetch("data.json", {cache:"no-store"}).then(r => { if (!r.ok) throw 0; return r.
     const tr = rows.insertRow();
     [m.name, fmt(m.power), diff == null ? "–" : (diff > 0 ? "+" : "") + fmt(diff), m.active ?? "?"]
       .forEach(v => tr.insertCell().textContent = v);
+    if (m.squads?.length) {
+      const box = document.createElement("details"), head = document.createElement("summary");
+      head.textContent = m.name;
+      box.append(head);
+      m.squads.forEach((s, i) => {
+        const line = document.createElement("p");
+        const heroes = (s.heroes || []).map(x => `${x.name} (T${x.tier ?? "?"})`).join(", ");
+        line.textContent = `Squad ${s.squad ?? i + 1}: ${fmt(s.power)}. ${heroes}`;
+        box.append(line);
+      });
+      tr.cells[0].replaceChildren(box);
+    }
     const lo = Math.min(...p), span = Math.max(...p) - lo || 1;
     const pts = p.map((v,i) => `${i / (p.length - 1) * 70 + 1},${22 - (v - lo) / span * 20}`).join(" ");
     tr.insertCell().innerHTML = p.length > 1 ? `<svg viewBox="0 0 72 24"><polyline points="${pts}"/></svg>` : "–";

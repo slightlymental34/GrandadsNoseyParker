@@ -20,14 +20,36 @@ def age_of(x):
             return x["age_seconds"] or 0
         return next((a for a in map(age_of, x.values()) if a is not None), None)
 
-def main():
+def get(path):
     req = urllib.request.Request(
-        f"https://api.lastasylumtracker.com/v1/alliances/{SERVER}/{TAG}",
+        "https://api.lastasylumtracker.com/v1/" + path,
         headers={"Authorization": "Bearer " + os.environ["LAP_API_KEY"].strip(),
                  "User-Agent": "Mozilla/5.0 (alliance-tracker)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+def add_squads(people, history):
+    old = {}
+    for day in sorted(history):
+        for uid, m in history[day].items():
+            if "squads" in m:
+                old[uid] = m.pop("squads")  # only keep the newest squads
+    stop = False
+    for uid, m in people.items():
+        if not stop:
+            try:
+                m["squads"] = get(f"players/{uid}/squads").get("squads", [])
+                time.sleep(0.5)
+                continue
+            except Exception as e:
+                print("Could not get squads for", uid, e)
+                stop = getattr(e, "code", None) == 429  # daily limit used up
+        if uid in old:
+            m["squads"] = old[uid]
+
+def main():
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            reply = json.load(r)
+        reply = get(f"alliances/{SERVER}/{TAG}")
     except urllib.error.HTTPError as e:
         sys.exit(f"The tracker said no: {e.code} {e.read().decode()[:300]}")
 
@@ -42,8 +64,10 @@ def main():
             history = json.load(f)
     except FileNotFoundError:
         history = {}
-    history[day] = {str(m["uid"]): {"name": m.get("name"), "power": m.get("power"),
+    people = {str(m["uid"]): {"name": m.get("name"), "power": m.get("power"),
                                     "active": m.get("active")} for m in members}
+    add_squads(people, history)
+    history[day] = people
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, sort_keys=True)
     print(f"Saved {len(members)} members for {day}")
